@@ -50,7 +50,7 @@ def require_status_transition(current: IncidentStatus, target: IncidentStatus) -
     allowed = {
         IncidentStatus.OPEN: {IncidentStatus.MITIGATED, IncidentStatus.RESOLVED},
         IncidentStatus.MITIGATED: {IncidentStatus.OPEN, IncidentStatus.RESOLVED},
-        IncidentStatus.RESOLVED: set(),
+        IncidentStatus.RESOLVED: {IncidentStatus.OPEN},
     }
     if target == current:
         return

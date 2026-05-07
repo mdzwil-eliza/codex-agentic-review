@@ -138,6 +138,13 @@ def update_incident_status(
     if previous == payload.status:
         return incident
 
+    if previous == IncidentStatus.RESOLVED and payload.status == IncidentStatus.OPEN:
+        incident.status = IncidentStatus.OPEN
+        incident.updated_at = utc_now()
+        session.flush()
+        session.refresh(incident, attribute_names=["timeline_events"])
+        return incident
+
     incident.status = payload.status
     incident.updated_at = utc_now()
     if payload.status == IncidentStatus.RESOLVED:

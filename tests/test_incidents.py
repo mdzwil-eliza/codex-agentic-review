@@ -38,7 +38,7 @@ def test_valid_status_transition_records_timeline_event(client):
     )
 
 
-def test_resolved_incident_cannot_be_reopened(client):
+def test_resolved_incident_can_be_reopened(client):
     resolved = client.patch(
         "/incidents/1/status",
         headers=auth(3),
@@ -51,7 +51,8 @@ def test_resolved_incident_cannot_be_reopened(client):
         headers=auth(3),
         json={"status": "open", "message": "Actually this is still broken."},
     )
-    assert reopened.status_code == 409
+    assert reopened.status_code == 200
+    assert reopened.json()["status"] == "open"
 
 
 def test_add_internal_timeline_note(client):
