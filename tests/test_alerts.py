@@ -33,6 +33,16 @@ def test_alert_ingest_is_idempotent_for_same_source_and_external_id(client):
     assert second.json()["incident"]["id"] == first.json()["incident"]["id"]
 
 
+def test_alert_ingest_creates_distinct_incidents_for_distinct_alert_ids(client):
+    first = client.post("/alerts", headers=auth(2), json=_alert_payload("datadog-123"))
+    second = client.post("/alerts", headers=auth(2), json=_alert_payload("datadog-456"))
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert second.json()["created"] is True
+    assert second.json()["incident"]["id"] != first.json()["incident"]["id"]
+
+
 def test_alert_ingest_cannot_target_other_team(client):
     response = client.post("/alerts", headers=auth(2), json={**_alert_payload(), "team_id": 2})
 

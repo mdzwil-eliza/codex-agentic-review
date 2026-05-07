@@ -120,7 +120,7 @@ class TimelineEvent(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
-    __table_args__ = (UniqueConstraint("team_id", "source", "external_id"),)
+    __table_args__ = (UniqueConstraint("team_id", "source", "external_id", "payload_fingerprint"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False)
@@ -132,6 +132,7 @@ class Alert(Base):
         SQLAlchemyEnum(Severity, native_enum=False),
         nullable=False,
     )
+    payload_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(default=utc_now, nullable=False)
 

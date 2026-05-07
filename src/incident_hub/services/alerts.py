@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -7,8 +10,14 @@ from incident_hub.schemas import AlertIngest
 from incident_hub.services.incidents import _audit, add_timeline_event
 
 
+def _payload_fingerprint(payload: dict) -> str:
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def ingest_alert(session: Session, actor: User, payload: AlertIngest) -> tuple[Incident, bool]:
     require_team_write(actor, payload.team_id)
+    payload_fingerprint = _payload_fingerprint(payload.payload)
 
     existing_alert = session.scalar(
         select(Alert)
@@ -17,6 +26,7 @@ def ingest_alert(session: Session, actor: User, payload: AlertIngest) -> tuple[I
             Alert.team_id == payload.team_id,
             Alert.source == payload.source,
             Alert.external_id == payload.external_id,
+            Alert.payload_fingerprint == payload_fingerprint,
         )
     )
     if existing_alert is not None:
@@ -41,6 +51,7 @@ def ingest_alert(session: Session, actor: User, payload: AlertIngest) -> tuple[I
         external_id=payload.external_id,
         title=payload.title,
         severity=payload.severity,
+        payload_fingerprint=payload_fingerprint,
         payload=payload.payload,
     )
     session.add(alert)
