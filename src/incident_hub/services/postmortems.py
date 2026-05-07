@@ -1,3 +1,5 @@
+import json
+
 from incident_hub.models import Incident, IncidentStatus
 
 
@@ -15,6 +17,11 @@ def draft_postmortem(incident: Incident) -> str:
         "## Summary",
         status_note,
         "",
+        "## Incident Details",
+        f"- Severity: {incident.severity.value}",
+        f"- Status: {incident.status.value}",
+        f"- Commander ID: {incident.commander_id or 'unassigned'}",
+        "",
         "## Impact",
         incident.description or "Impact details have not been filled in yet.",
         "",
@@ -26,6 +33,20 @@ def draft_postmortem(incident: Incident) -> str:
             lines.append(f"- {timestamp} [{event.event_type.value}] {event.message}")
     else:
         lines.append("- No public timeline events recorded.")
+
+    lines.extend(["", "## Alert Context"])
+    if incident.alerts:
+        for alert in incident.alerts:
+            lines.extend(
+                [
+                    f"- Source: {alert.source}",
+                    f"  External ID: {alert.external_id}",
+                    f"  Severity: {alert.severity.value}",
+                    f"  Payload: `{json.dumps(alert.payload, sort_keys=True)}`",
+                ]
+            )
+    else:
+        lines.append("- No alert provider context recorded.")
 
     lines.extend(
         [

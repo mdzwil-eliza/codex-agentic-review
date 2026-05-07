@@ -144,7 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> PostmortemDraft:
         incident = session.scalar(
             select(Incident)
-            .options(selectinload(Incident.timeline_events))
+            .options(selectinload(Incident.alerts), selectinload(Incident.timeline_events))
             .where(Incident.id == incident_id)
         )
         if incident is None:
