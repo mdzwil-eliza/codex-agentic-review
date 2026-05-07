@@ -1,16 +1,29 @@
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from incident_hub.auth import require_incident_view, require_status_transition, require_team_write
+from incident_hub.auth import (
+    require_incident_view,
+    require_responder,
+    require_status_transition,
+    require_team_write,
+)
 from incident_hub.models import (
     AuditLog,
     Incident,
+    IncidentShare,
     IncidentStatus,
+    Team,
     TimelineEvent,
     TimelineEventType,
     User,
 )
-from incident_hub.schemas import IncidentCreate, IncidentStatusUpdate, TimelineEventCreate
+from incident_hub.schemas import (
+    IncidentCreate,
+    IncidentShareCreate,
+    IncidentStatusUpdate,
+    TimelineEventCreate,
+)
 from incident_hub.time import utc_now
 
 
@@ -56,7 +69,7 @@ def add_timeline_event(
 def get_incident(session: Session, actor: User, incident_id: int) -> Incident | None:
     incident = session.scalar(
         select(Incident)
-        .options(selectinload(Incident.timeline_events))
+        .options(selectinload(Incident.shares), selectinload(Incident.timeline_events))
         .where(Incident.id == incident_id)
     )
     if incident is None:
@@ -71,8 +84,10 @@ def list_incidents(
     *,
     include_private: bool = True,
 ) -> list[Incident]:
-    statement = select(Incident).options(selectinload(Incident.timeline_events)).order_by(
-        Incident.created_at.desc()
+    statement = (
+        select(Incident)
+        .options(selectinload(Incident.shares), selectinload(Incident.timeline_events))
+        .order_by(Incident.created_at.desc())
     )
     incidents = list(session.scalars(statement))
     visible = [incident for incident in incidents if _is_visible_for_listing(actor, incident)]
@@ -123,6 +138,47 @@ def create_incident(session: Session, actor: User, payload: IncidentCreate) -> I
     session.flush()
     session.refresh(incident, attribute_names=["timeline_events"])
     return incident
+
+
+def share_incident_with_team(
+    session: Session,
+    actor: User,
+    incident_id: int,
+    payload: IncidentShareCreate,
+) -> IncidentShare:
+    require_responder(actor)
+    incident = session.get(Incident, incident_id)
+    if incident is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident not found")
+
+    if session.get(Team, payload.team_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
+
+    share = session.scalar(
+        select(IncidentShare).where(
+            IncidentShare.incident_id == incident.id,
+            IncidentShare.team_id == payload.team_id,
+        )
+    )
+    if share is None:
+        share = IncidentShare(
+            incident_id=incident.id,
+            team_id=payload.team_id,
+            created_by_id=actor.id,
+            note=payload.note,
+        )
+        session.add(share)
+        _audit(
+            session,
+            actor,
+            "incident.shared",
+            "incident",
+            incident.id,
+            {"team_id": payload.team_id},
+        )
+        session.flush()
+
+    return share
 
 
 def update_incident_status(

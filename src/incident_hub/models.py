@@ -98,6 +98,26 @@ class Incident(Base):
         order_by="TimelineEvent.created_at",
     )
     alerts: Mapped[list[Alert]] = relationship(back_populates="incident")
+    shares: Mapped[list[IncidentShare]] = relationship(
+        back_populates="incident",
+        cascade="all, delete-orphan",
+    )
+
+
+class IncidentShare(Base):
+    __tablename__ = "incident_shares"
+    __table_args__ = (UniqueConstraint("incident_id", "team_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    incident_id: Mapped[int] = mapped_column(ForeignKey("incidents.id"), nullable=False)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=utc_now, nullable=False)
+
+    incident: Mapped[Incident] = relationship(back_populates="shares")
+    team: Mapped[Team] = relationship()
+    created_by: Mapped[User | None] = relationship()
 
 
 class TimelineEvent(Base):

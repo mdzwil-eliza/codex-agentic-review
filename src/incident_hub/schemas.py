@@ -50,6 +50,22 @@ class IncidentStatusUpdate(BaseModel):
     message: str = Field(default="", max_length=1000)
 
 
+class IncidentShareCreate(BaseModel):
+    team_id: int
+    note: str = Field(default="", max_length=500)
+
+
+class IncidentShareRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    incident_id: int
+    team_id: int
+    created_by_id: int | None
+    note: str
+    created_at: datetime
+
+
 class TimelineEventCreate(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     internal: bool = False

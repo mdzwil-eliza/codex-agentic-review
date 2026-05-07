@@ -9,13 +9,15 @@ from sqlalchemy.orm import Session, selectinload
 from incident_hub.auth import load_active_user
 from incident_hub.config import Settings
 from incident_hub.database import init_database, make_engine, make_session_factory, session_scope
-from incident_hub.models import Incident, Team, User
+from incident_hub.models import Incident, IncidentShare, Team, User
 from incident_hub.schemas import (
     AlertIngest,
     AlertIngestResult,
     DashboardSummary,
     IncidentCreate,
     IncidentRead,
+    IncidentShareCreate,
+    IncidentShareRead,
     IncidentStatusUpdate,
     PostmortemDraft,
     TeamRead,
@@ -107,6 +109,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if incident is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident not found")
         return incidents.update_incident_status(session, actor, incident, payload)
+
+    @app.post(
+        "/incidents/{incident_id}/shares",
+        response_model=IncidentShareRead,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def share_incident(
+        incident_id: int,
+        payload: IncidentShareCreate,
+        session: Annotated[Session, Depends(get_session)],
+        actor: Annotated[User, Depends(get_current_user)],
+    ) -> IncidentShare:
+        return incidents.share_incident_with_team(session, actor, incident_id, payload)
 
     @app.post(
         "/incidents/{incident_id}/timeline",

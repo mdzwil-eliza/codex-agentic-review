@@ -27,6 +27,8 @@ def can_view_incident(user: User, incident: Incident) -> bool:
         return True
     if incident.team_id == user.team_id:
         return True
+    if any(share.team_id == user.team_id for share in incident.shares):
+        return True
     return not incident.private
 
 

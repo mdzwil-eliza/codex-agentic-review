@@ -11,6 +11,21 @@ def test_private_incident_is_hidden_from_other_team(client):
     assert response.status_code == 403
 
 
+def test_private_incident_can_be_shared_with_another_team(client):
+    share = client.post(
+        "/incidents/2/shares",
+        headers=auth(2),
+        json={"team_id": 2, "note": "Payments needs context for the checkout impact."},
+    )
+    assert share.status_code == 201
+    assert share.json()["incident_id"] == 2
+    assert share.json()["team_id"] == 2
+
+    response = client.get("/incidents/2", headers=auth(3))
+    assert response.status_code == 200
+    assert response.json()["private"] is True
+
+
 def test_admin_can_view_private_incident(client):
     response = client.get("/incidents/2", headers=auth(1))
     assert response.status_code == 200
