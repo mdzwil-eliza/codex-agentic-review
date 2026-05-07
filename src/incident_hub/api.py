@@ -162,7 +162,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         actor: Annotated[User, Depends(get_current_user)],
     ) -> dict:
         visible = incidents.list_incidents(session, actor, include_private=True)
-        return dashboard.summarize_incidents(visible)
+        all_incidents = list(session.scalars(select(Incident).options(selectinload(Incident.team))))
+        return dashboard.summarize_incidents(visible, all_incidents)
 
     return app
 

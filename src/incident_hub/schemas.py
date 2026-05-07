@@ -93,6 +93,13 @@ class PostmortemDraft(BaseModel):
     markdown: str
 
 
+class DashboardCards(BaseModel):
+    active: int
+    severe: int
+    private: int
+    teams_impacted: int
+
+
 class DashboardSummary(BaseModel):
     total: int
     open: int
@@ -100,3 +107,4 @@ class DashboardSummary(BaseModel):
     resolved: int
     sev1_open: int
     by_team: dict[str, int]
+    cards: DashboardCards
