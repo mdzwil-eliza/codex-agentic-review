@@ -1,0 +1,17 @@
+# Project-scoped Codex defaults for the IncidentHub demo.
+#
+# The point of this file is to show that agent behavior should be bounded by
+# repo-level operating policy, not only by ad hoc prompts.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+[profiles.review]
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[profiles.review.sandbox_workspace_write]
+network_access = false

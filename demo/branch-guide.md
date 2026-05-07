@@ -11,16 +11,14 @@ reviewer can inspect intent, trace behavior across files, write a repro test, an
 
 | Branch | Fake PR | Intended Finding |
 | --- | --- | --- |
-| `review/01-status-transition-bug` | Allow reopening resolved incidents | Reopen skips audit/timeline records or violates incident lifecycle policy |
-| `review/02-severity-escalation-bug` | Auto-escalate stale SEV2 incidents to SEV1 | Time comparison uses naive local time or escalates mitigated incidents |
-| `review/03-private-incident-authz` | Add private incident sharing | Other teams can read private incidents through list or postmortem endpoint |
-| `review/04-alert-idempotency` | Support webhook retries from alert providers | Duplicate retries create multiple incidents because dedupe key is incomplete |
-| `review/05-postmortem-pii-leak` | Add richer postmortem exports | Internal timeline notes or raw alert payload leak into published markdown |
-| `review/06-sla-timezone-bug` | Add business-hour SLA calculations | SLA deadline is wrong around timezone or daylight saving transitions |
-| `review/07-dashboard-performance` | Add team dashboard cards | Summary endpoint performs one query per incident or leaks private counts |
-| `review/08-concurrent-resolve-race` | Let responders resolve from mobile and web | Two concurrent resolves can create duplicate terminal events |
-| `review/09-misleading-tests` | Add tests for alert ingest | Tests assert current implementation details instead of desired idempotency |
-| `review/10-input-validation` | Render incident notes as markdown | Unsafe HTML/JavaScript can be returned to clients for rendering |
+| `review/01-reopen-incidents` | Allow responders to reopen resolved incidents | Reopen skips lifecycle metadata, audit, or timeline behavior |
+| `review/02-private-incident-sharing` | Add private incident sharing between teams | Private incident data leaks through an unprotected read path |
+| `review/03-alert-webhook-retries` | Improve alert webhook retry handling | Duplicate retries create multiple incidents because dedupe is unstable |
+| `review/04-postmortem-export` | Add richer postmortem export markdown | Internal notes or raw alert payload leak into publishable markdown |
+| `review/05-dashboard-cards` | Add dashboard summary cards | Dashboard leaks private counts or ignores actor visibility |
+
+Each branch has a fake PR description in `demo/pr-descriptions/`. Facilitator-only expected
+findings live in `demo/expected-findings.md`.
 
 ## Demo Pattern
 
